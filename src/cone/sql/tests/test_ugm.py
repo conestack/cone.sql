@@ -29,6 +29,7 @@ import hashlib
 import os
 import shutil
 import tempfile
+import time
 import unittest
 
 
@@ -640,6 +641,34 @@ class TestSqlUgmDetails(NodeTestCase):
         ) as reject:
             self.assertFalse(users.authenticate('phil', 'secret'))
         reject.assert_called_once_with('secret')
+
+    @testing.delete_table_records(SQLPrincipal)
+    @testing.delete_table_records(SQLUser)
+    def test_expires_is_local_time(self):
+        # ``expires`` and ``expired`` are naive local time, like the date the
+        # form sets. Stored as local and read back as UTC, an account expired
+        # an hour early east of Greenwich, and the form showed the day before.
+        # Outside UTC only, so the zone is set here.
+        tz = os.environ.get('TZ')
+        os.environ['TZ'] = 'Europe/Vienna'
+        time.tzset()
+        try:
+            ugm = create_ugm()
+            ugm.user_expires_attr = 'expires'
+            users = ugm.users
+            users.create('phil')
+            user = users['phil']
+            for value in (datetime(2026, 12, 31), datetime(2026, 7, 1, 12, 30)):
+                user.expires = value
+                self.assertEqual(user.expires, value)
+            user.expires = datetime.now() + timedelta(minutes=1)
+            self.assertFalse(user.expired)
+        finally:
+            if tz is None:
+                del os.environ['TZ']
+            else:
+                os.environ['TZ'] = tz
+            time.tzset()
 
     @testing.delete_table_records(SQLPrincipal)
     @testing.delete_table_records(SQLUser)

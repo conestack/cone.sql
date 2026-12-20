@@ -4,7 +4,6 @@ from cone.sql.model import GUID
 from cone.sql.model import SQLRowNodeAttributes
 from cone.sql.model import SQLSession
 from datetime import datetime
-from datetime import timezone
 from node.behaviors import Attributes
 from node.behaviors import DefaultInit
 from node.behaviors import MappingAdopt
@@ -275,7 +274,9 @@ class UserBehavior(PrincipalBehavior, BaseUser):
         expires = self.attrs.get(ugm.user_expires_attr)
         if not expires:
             return None
-        return datetime.fromtimestamp(expires, timezone.utc).replace(tzinfo=None)
+        # Naive local time both ways, as ``expired`` compares and the form
+        # sets it.
+        return datetime.fromtimestamp(expires)
 
     @override
     @expires.setter
@@ -288,7 +289,7 @@ class UserBehavior(PrincipalBehavior, BaseUser):
             return
         if not isinstance(value, datetime):
             raise ValueError('Expires value must be a datetime instance')
-        self.attrs[ugm.user_expires_attr] = time.mktime(value.utctimetuple())
+        self.attrs[ugm.user_expires_attr] = time.mktime(value.timetuple())
 
     @default
     @property

@@ -4,7 +4,11 @@ Changes
 1.3.1 (unreleased)
 ------------------
 
-- Nothing changed yet.
+- ``User.expires`` is naive local time again, written and read back. It was
+  stored as local time and read back as UTC, while ``expired`` compares with
+  local time: an account expired an hour early in central Europe, and the
+  date of the form showed the day before. Since 0.7.
+  [rnix]
 
 
 1.3.0 (2026-11-09)
